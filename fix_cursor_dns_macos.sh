@@ -62,16 +62,25 @@ echo ""
 # Step 4: Test resolution
 echo "Step 4: Testing DNS resolution..."
 sleep 2
-if nslookup api2.cursor.sh > /dev/null 2>&1; then
+
+# Use getent instead of nslookup/dig (avoids socket bind issues)
+if getent hosts api2.cursor.sh > /dev/null 2>&1; then
     echo "✓ DNS resolution working!"
     echo ""
     echo "Resolved IPs:"
-    dig api2.cursor.sh +short
+    getent hosts api2.cursor.sh | awk '{print $1}' | sort -u
     echo ""
     echo "✅ Fix successful! Cursor should now be able to connect."
     echo ""
     echo "To make this permanent, keep the DNS settings."
     echo "To revert, run: sudo networksetup -setdnsservers \"$INTERFACE\" \"Empty\""
+elif nslookup api2.cursor.sh > /dev/null 2>&1; then
+    echo "✓ DNS resolution working (nslookup succeeded)!"
+    echo ""
+    echo "Resolved IPs:"
+    nslookup api2.cursor.sh | grep "Address:" | tail -n +2
+    echo ""
+    echo "✅ Fix successful! Cursor should now be able to connect."
 else
     echo "❌ DNS resolution still failing"
     echo ""
@@ -84,6 +93,9 @@ else
     echo "  - Disconnect VPN temporarily"
     echo "  - Check System Settings → Network → Firewall"
     echo "  - Restart your Mac"
+    echo ""
+    echo "Note: Even if nslookup/dig fail, Cursor may still work if"
+    echo "getent hosts api2.cursor.sh succeeds (uses system resolver)."
 fi
 
 # Don't restore DNS automatically - let user decide
